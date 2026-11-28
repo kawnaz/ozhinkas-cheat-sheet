@@ -3,7 +3,7 @@ const KEY="stardew-dash-v1";
 let st={season:"spring",day:1,year:1,fish:{},bundles:{},theme:null};
 try{const raw=localStorage.getItem(KEY);if(raw)st=Object.assign(st,JSON.parse(raw));}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}};
-let view="calendar", query="";
+let view="farmer", query="";
 const ui={vFilter:"all",cSeason:null,cSort:"gpd",cDir:-1,quality:1,tiller:false,riceWater:false,riceMill:false,special:false,plantDay:1,fSeason:null,fLoc:"all",fWeather:"all",fHide:false,fSort:"n",fDir:1,calSeason:null,bRoom:"all",vSort:"hearts",vPage:null};
 
 /* ================= HELPERS ================= */
@@ -177,8 +177,15 @@ MACHINES.forEach(m=>{ref(m.n,{type:"machine",m});m.goods.forEach(gd=>ref(gd[0],{
 
 /* ================= RENDER ================= */
 // [key, label, in-game icon]
-const TABS=[["calendar","Calendar","Calendar"],["villagers","Town","Solid Gold Lewis"],["crops","Crops","Starfruit"],["animals","Animals","White Chicken"],["fish","Fish","Legend"],["bundles","Bundles","Bundle Green"],["festivals","Festivals","Jack-O-Lantern"]];
-function renderNav(){$("nav").innerHTML=TABS.map(([k,l,i])=>`<button class="${view===k&&!query?"on":""}" data-tab="${k}">${i?img(i,"tab"):img(cap(st.season),"tab wide")}${l}</button>`).join("");}
+/* Tabs follow the mod's in-game menu, in the game's order (Inventory = Farmer, Skills, Social, Crafting, Animals,
+   Special Items, Collections). Pages the mod doesn't have are parked under Extras (still reachable, nothing deleted). */
+const TABS=[["farmer","Farmer","Straw Hat"],["skills","Skills","Iridium Pickaxe"],["villagers","Social","Solid Gold Lewis"],["crafting","Crafting","Workbench"],
+  ["animals","Animals","White Chicken"],["special","Special Items","Stardrop"],["collections","Collections","Lost Book"]];
+const EXTRAS=[["calendar","Calendar","Calendar"],["crops","Crops","Starfruit"],["animalguide","Animal Guide","Brown Chicken"],["bundles","Bundles","Bundle Green"],["festivals","Festivals","Jack-O-Lantern"]];
+const ALLTABS=[...TABS,...EXTRAS,["extras","Extras","Chest"],["fish","Fish","Legend"]];
+const isExtra=v=>v==="extras"||EXTRAS.some(x=>x[0]===v);
+function renderNav(){$("nav").innerHTML=TABS.map(([k,l,i])=>`<button class="${view===k&&!query?"on":""}" data-tab="${k}">${img(i,"tab")}${l}</button>`).join("")
+  +`<button class="nav-extras${isExtra(view)&&!query?" on":""}" data-tab="extras" title="Pages the mod doesn't have: calendar, crops, animal guide, bundles, festivals">${img("Chest","tab")}Extras</button>`;}
 /* ---- Pages and history ----
    the address bar keeps where you are (#villagers, #villagers/Abigail, #search/pumpkin), and every page you open
    is a browser history step, so Back (Alt+Left, the mouse back button, or the "← Back" buttons) returns to the previous page */
@@ -187,13 +194,14 @@ function nav(h,replace){if(!replace&&location.hash==="#"+h)return;
   try{history[replace?"replaceState":"pushState"]({d:replace?navDepth+0:navDepth+1},"","#"+h);if(!replace)navDepth++;}catch(e){}}
 const pageHash=()=>view+(view==="villagers"&&ui.vPage?"/"+encodeURIComponent(ui.vPage):"");
 function goBack(fallback){if(navDepth>0)history.back();else go(fallback||view);}
-function go(v){view=v;query="";$("q").value="";ui.vPage=null;ui.vFind="";nav(v);render();window.scrollTo(0,0);}
+function go(v){if(v==="fish"){v="collections";ui.colTab="fish";}view=v;query="";$("q").value="";ui.vPage=null;ui.vFind="";nav(v);render();window.scrollTo(0,0);}
 function openSearch(q){closeModal();query=q;$("q").value=q;nav("search/"+encodeURIComponent(q));render();window.scrollTo(0,0);}
 const backBtn=fallback=>`<button class="iconbtn small vp-back" type="button" data-back="${esc(fallback)}" title="Back to the previous page (Alt+←)">← Back</button>`;
 function readHash(){let [t,...rest]=location.hash.slice(1).split("/"),p=rest.join("/");
   if(t==="home")t="calendar";   // the Home page was removed; old #home links open the Calendar
+  if(t==="fish"){t="collections";ui.colTab="fish";}   // Fish now lives in Collections
   if(t==="search"){query=decodeURIComponent(p||"");$("q").value=query;return true;}
-  if(!TABS.some(x=>x[0]===t))return false;
+  if(!ALLTABS.some(x=>x[0]===t))return false;
   query="";$("q").value="";ui.vFind="";
   const prevPage=ui.vPage;
   view=t;ui.vPage=t==="villagers"&&p?decodeURIComponent(p):null;if(ui.vPage)st.vTab="villagers";
@@ -204,7 +212,8 @@ function render(){
   renderNav();
   const m=$("main");
   if(query){m.innerHTML=renderSearch();labelTables(m);coinify(m);renderRails();renderHeaderDeco();return;}
-  m.innerHTML=({calendar:renderCalendar,villagers:renderVillagers,crops:renderCrops,animals:renderAnimals,fish:renderFish,bundles:renderBundles,festivals:renderFestivals})[view]();
+  m.innerHTML=(isExtra(view)&&view!=="extras"?extrasBar():"")+({farmer:renderFarmer,skills:renderSkills,villagers:renderVillagers,crafting:renderCrafting,animals:renderFarmAnimals,special:renderSpecial,collections:renderCollections,
+    extras:renderExtras,calendar:renderCalendar,crops:renderCrops,animalguide:renderAnimals,bundles:renderBundles,festivals:renderFestivals})[view]();
   labelTables(m);coinify(m);applyVFind();vFit();
   renderRails();renderHeaderDeco();
 }
@@ -317,7 +326,7 @@ function renderVillagers(){
   if(ui.vPage&&VILLAGERS.some(v=>v.n===ui.vPage))return renderVillagerPage(ui.vPage);
   const vtabs=`<div class="seg vtabs" role="tablist"><button type="button" role="tab" class="${st.vTab==="universal"?"":"on"}" data-vtab="villagers">${ic("HeartIconLarge")} Villagers</button><button type="button" role="tab" class="${st.vTab==="universal"?"on":""}" data-vtab="universal">${ic("Gift Icon")} Universal gifts</button></div>`;
   if(st.vTab==="universal")return renderUniversal(vtabs);
-  return `<h1>Town</h1>${vtabs}<p class="sub">Birthdays and favourite gifts for every villager.</p>
+  return `<h1>Social</h1>${vtabs}<p class="sub">Birthdays and favourite gifts for every villager.</p>
   <div class="toolbar">
     <input type="search" id="vFind" class="vfind" placeholder="Find a villager…" value="${esc(ui.vFind||"")}" autocomplete="off" aria-label="Find a villager">
     ${VROMBTN()}
@@ -483,7 +492,7 @@ function renderVillagerPage(name){
 function renderUniversal(vtabs){
   // one always-open row per reaction: label on the left, every item on the right
   const sec=(k,title,pts,list)=>`<div class="uni-row ${k}"><div class="uni-l">${emo(k)}<b>Everyone ${title}</b><span class="muted small">${pts} friendship</span></div>${gtiles(list,k)}</div>`;
-  return `<h1>Town</h1>${vtabs}<p class="sub">Gifts that work the same for every villager. A villager's own list always wins. A ${ic("Quest")} with a number under an item means that many villagers feel differently about it. Hover for names, or click the item to see who loves, likes, dislikes and hates it.</p>
+  return `<h1>Social</h1>${vtabs}<p class="sub">Gifts that work the same for every villager. A villager's own list always wins. A ${ic("Quest")} with a number under an item means that many villagers feel differently about it. Hover for names, or click the item to see who loves, likes, dislikes and hates it.</p>
   <div class="sv-list uni-list">
     ${sec("love","loves","+80",UNIVERSAL.L)}
     ${sec("like","likes","+45",UNIVERSAL.K)}
@@ -656,6 +665,68 @@ function renderFish(){
   ${list.some(f=>f.note)?`<p class="small muted">${IC.star()} Legendary fish: you can catch each one only once (unless you get the 1.6 Qi quest versions).</p>`:""}
   ${list.some(f=>f.by==="pot")?`<p class="small muted">Crab Pot catches come any season, any time and any weather. Ocean pots catch salt-water ones, river, lake and pond pots catch fresh-water ones.</p>`:""}`;
 }
+
+/* ================= Mod tabs (piece 1: layout; most data arrives in later pieces) ================= */
+// a panel for what the mod shows in the game but the farm doesn't send to the dashboard yet
+function soonCard(title,lines,note){
+  return `<div class="card menu-panel soon"><h2>${title}</h2><p class="small muted">${note||"In the game the mod shows this already. It appears here once your farm sends it."}</p>
+    <ul class="soon-list">${lines.map(l=>`<li>${l}</li>`).join("")}</ul></div>`;
+}
+const liveF=()=>typeof live!=="undefined"&&st.farmCode&&live.snap?liveFarmer(live.snap):null;
+const connectCard=what=>`<div class="card menu-panel"><h2>${ic("Straw Hat")} Connect your farm</h2><p class="small">${what} With the Ozhinka's Cheat Sheet mod, the host presses <b>Share Farm to Dashboard</b> in the game (Options → Ozhinka's Cheat Sheet).</p>
+  <button class="iconbtn" type="button" onclick="farmMenu()">Connect your farm</button></div>`;
+
+function renderFarmer(){
+  const f=liveF(),s=f&&live.snap;
+  let h=`<h1>Farmer</h1>`;
+  if(!f)return h+connectCard("Your farmer, money and today's date show here when your farm is connected.");
+  h+=`<div class="card menu-panel farmer-card">${farmerFace(f,"farmer-big")}<div>
+      <h2 style="margin:0">${esc(f.name)}${f.isHost?` <span class="pill">host</span>`:""}</h2>
+      <div class="small">${esc(s.farmName)} Farm · ${cap(s.date.season)} ${s.date.day}, Year ${s.date.year}</div>
+      ${s.money!=null?`<div class="farmer-money">${g(s.money)}</div>`:""}
+      ${f.spouse?`<div class="small muted">Married to ${esc(f.spouse)}</div>`:""}</div></div>`;
+  return h+soonCard("Also on the game's Inventory tab",["Today's luck under your name (after watching the fortune teller on TV)","Your buffs and what each one does","Item pop-ups: who loves or likes it, what it's still needed for (bundles, quests, museum, shipping), and the price once the Price Catalogue is read"]);
+}
+
+const SKILLS=[["farming","Farming","Farming Skill Icon"],["mining","Mining","Mining Skill Icon"],["foraging","Foraging","Foraging Skill Icon"],["fishing","Fishing","Fishing Skill Icon"],["combat","Combat","Combat Skill Icon"]];
+function renderSkills(){
+  const f=liveF();let h=`<h1>Skills</h1>`;
+  if(!f)return h+connectCard("Your skill levels show here when your farm is connected.");
+  const sk=f.skills||{};
+  h+=`<div class="card menu-panel skills-card">${SKILLS.map(([k,l,i])=>{const lv=sk[k]??0;return `<div class="skill-row">${ic(i)}<b class="skill-name">${l}</b>
+    <span class="skill-boxes">${Array.from({length:10},(_,n)=>`<i class="${n<lv?"on":""}${n===4||n===9?" big":""}"></i>`).join("")}</span><b class="skill-lv">${lv}</b></div>`;}).join("")}</div>`;
+  return h+soonCard("Also on the game's Skills tab",["XP numbers and how much to the next level","The best ways to earn XP right now, and XP earned today","Both profession paths at levels 5 and 10","Mastery progress","Stardrops: how many found and where the missing ones are"]);
+}
+
+function renderCrafting(){
+  return `<h1>Crafting</h1>`+soonCard("The mod's Crafting tab",["Real names on recipes you haven't learned yet","Missing ingredients (chests in the same area count)","How many times you've crafted each one","Search bar and the <b>Inventory Only</b> filter"]);
+}
+function renderFarmAnimals(){
+  return `<h1>Animals</h1>`+soonCard("The mod's Animals tab",["Your farm's animals, grouped by building, with free spaces","Hungry, “Milk Ready” and mood (with the reason)","Days until babies grow up, and sell value"],"In the game the mod shows this already. It appears here once your farm sends it. The old shop guide is under Extras → Animal Guide.");
+}
+function renderSpecial(){
+  return `<h1>Special Items</h1>`+soonCard("The mod's Special Items &amp; Powers tab",["Real names on items you haven't found yet","Plain explanations of what each one does","“Close to getting it” marks (museum donations, mine floors, dwarf scrolls)"]);
+}
+
+// Collections: the same sub-tabs as the game's Collections page. Fish has its data already.
+const COLTABS=[["shipped","Shipped","Parsnip"],["fish","Fish","Legend"],["artifacts","Artifacts","Dwarf Scroll I"],["minerals","Minerals","Diamond"],["cooking","Cooking","Fried Egg"],["achievements","Achievements","Golden Pumpkin"],["letters","Letters","Secret Note"]];
+const COLSOON={shipped:["Real names on items you haven't shipped, with where and when to get them","Counter of items shipped","The <b>Not Shipped</b> filter"],
+  artifacts:["Real names with where to find them","Museum reward progress"],minerals:["Real names with where to find them","Museum reward progress"],
+  cooking:["Real names on dishes you haven't cooked","Counter of dishes cooked"],achievements:["What each achievement needs, and your progress"],letters:["A short summary of each letter"]};
+function renderCollections(){
+  const t=COLTABS.some(x=>x[0]===ui.colTab)?ui.colTab:"fish";
+  const bar=`<div class="seg col-tabs" role="tablist">${COLTABS.map(([k,l,i])=>`<button type="button" role="tab" class="${t===k?"on":""}" data-coltab="${k}">${ic(i)} ${l}</button>`).join("")}</div>`;
+  const body=t==="fish"?renderFish().replace(/^<h1>Fish<\/h1>/,"<h2>Fish</h2>"):soonCard(COLTABS.find(x=>x[0]===t)[1],COLSOON[t]);
+  return `<h1>Collections</h1>${bar}${body}`;
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-coltab]");if(b){ui.colTab=b.dataset.coltab;render();}});
+
+// Extras: the dashboard's own pages the mod doesn't have (parked, not deleted)
+function renderExtras(){
+  return `<h1>Extras</h1><p class="sub">Pages from the older dashboard that the mod doesn't have. They still work as before.</p>
+  <div class="grid g3">${EXTRAS.map(([k,l,i])=>`<button type="button" class="card click extra-card" data-tab="${k}">${img(i,"md")}<b>${l}</b></button>`).join("")}</div>`;
+}
+const extrasBar=()=>`<div class="seg extras-bar"><button type="button" data-tab="extras">← Extras</button>${EXTRAS.map(([k,l,i])=>`<button type="button" class="${view===k?"on":""}" data-tab="${k}">${ic(i)} ${l}</button>`).join("")}</div>`;
 
 /* finishing the Vault repairs the bus to the Desert (Oasis seeds) */
 const VAULT=BUNDLES.filter(b=>b.room==="Vault");
@@ -941,7 +1012,7 @@ const decoSeason=()=>(view==="calendar"&&!query&&ui.calSeason)||st.season;
 function applySeasonDeco(){const r=document.documentElement,s=decoSeason();if(r.dataset.season===s)return;r.dataset.season=s;
   r.style.setProperty("--vine",vineSVG(s));r.style.setProperty("--strip-bg",stripBG(s));r.style.setProperty("--grass",grassSVG(s));}
 // tab: clicking the plaque's title opens that tab
-const plaque=(title,inner,tab)=>`<div class="plaque"><h3${tab?` class="plaque-link" data-tab="${tab}" role="link" tabindex="0" title="Open ${esc(TABS.find(t=>t[0]===tab)?.[1]||tab)}"`:""}>${title}${tab?`<i class="plaque-go">›</i>`:""}</h3><div class="plaque-body">${inner}</div></div>`;
+const plaque=(title,inner,tab)=>`<div class="plaque"><h3${tab?` class="plaque-link" data-tab="${tab}" role="link" tabindex="0" title="Open ${esc(ALLTABS.find(t=>t[0]===tab)?.[1]||tab)}"`:""}>${title}${tab?`<i class="plaque-go">›</i>`:""}</h3><div class="plaque-body">${inner}</div></div>`;
 /* sidebar: rooms started but not finished, most donated items first (top 3, then a "more" link) */
 function roomsInProgress(){
   const rooms=[...new Set(BUNDLES.map(b=>b.room))].map(r=>{

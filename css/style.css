@@ -712,7 +712,7 @@ html.w1900{
   .today .hbtn{width:34px;min-width:34px;padding-left:0;padding-right:0}
   .today .datebtn{padding-left:6px;padding-right:6px}
   nav{position:fixed;left:0;right:0;bottom:0;z-index:40;margin:0;width:auto;max-width:none;padding:2px 2px calc(2px + env(safe-area-inset-bottom));
-    display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;overflow:visible;
+    display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:0;overflow:visible;
     background:var(--panel);border:0;border-top:2px solid var(--line);border-radius:0;box-shadow:0 -2px 10px rgba(40,20,5,.25)}
   nav button{flex-direction:column;justify-content:center;gap:1px;padding:5px 0 4px;font-size:9px;line-height:1.1;border-bottom:0;border-top:3px solid transparent;
     min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1427,3 +1427,22 @@ header .today .datebox #dateBtn{height:100%}
 .farm-who .pchar{width:32px;height:32px}
 /* the farm box has room: the same portrait at 2x */
 .farm-who .pchar.pchar-av{width:78px;height:78px;border-width:3px;background-size:72px 72px;box-shadow:inset 0 0 0 3px #b35f22,inset 0 0 0 4px #e08a3c}
+
+/* ---- Mod tabs (piece 1) ---- */
+.menu-panel{border:3px solid #8a4a1c;box-shadow:inset 0 0 0 2px #e8a65a,0 2px 0 #4a1e08;background:#fbe8c4;color:#4a2208;border-radius:6px}
+.menu-panel h2{margin:0 0 6px}
+.soon .soon-list{margin:6px 0 0;padding-left:20px;line-height:1.5}
+.farmer-card{display:flex;gap:16px;align-items:center}
+.farmer-card .pchar.farmer-big{width:78px;height:78px}
+.farmer-card .pchar.pchar-av.farmer-big{border-width:3px;background-size:72px 72px}
+.farmer-money{font-size:20px;font-weight:700;margin-top:4px}
+.skill-row{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px dashed #d9a868}
+.skill-row:last-child{border-bottom:0}
+.skill-name{width:80px}
+.skill-boxes{display:flex;gap:3px;align-items:flex-end}
+.skill-boxes i{width:12px;height:12px;border:2px solid #8a4a1c;border-radius:2px;background:#f6dcae}
+.skill-boxes i.big{width:16px;height:16px}
+.skill-boxes i.on{background:#e8962e}
+.skill-lv{margin-left:auto;font-size:18px}
+.col-tabs,.extras-bar{flex-wrap:wrap;margin:0 0 12px}
+.extra-card{display:flex;align-items:center;gap:10px;font:inherit;text-align:left;cursor:pointer}
