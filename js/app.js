@@ -1025,6 +1025,24 @@ function roomsInProgress(){
     <span>${esc(x.r)}</span><small><b>${x.done}</b>/${x.total} ${x.total===1?"bundle":"bundles"}</small><span class="bar" title="${x.have} of ${x.need} items donated"><i style="width:${(x.have/x.need*100).toFixed(1)}%"></i></span></div>`).join("")}
     ${rooms.length>3?`<a href="#bundles" data-tab="bundles" class="small">+${rooms.length-3} more</a>`:""}</div>`;
 }
+/* "Water today": the connected farm's crops as the mod counts them (crops.needsWater is the mod's own
+   "worth watering" count, used as is). Hidden when no farm is connected or the mod doesn't send crops yet. */
+function waterBox(){
+  const c=typeof live!=="undefined"&&st.farmCode&&live.snap?live.snap.crops:null;
+  if(!c||!Array.isArray(c.groups))return "";
+  const when=live.updatedAt?`<div class="small muted water-when">updated ${new Date(live.updatedAt).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}</div>`:"";
+  let body;
+  if(c.needsWaterTotal>0){
+    const rows=c.groups.filter(x=>x.needsWater>0).sort((x,y)=>y.needsWater-x.needsWater);
+    body=`<div class="water-total">${ic("Watering Can")} <b>${c.needsWaterTotal}</b> ${c.needsWaterTotal===1?"crop needs":"crops need"} water</div>`
+      +rows.slice(0,5).map(x=>`<div class="water-row">${img(x.name)}<span>${esc(x.location)}: ${esc(x.name)}</span><b>×${x.needsWater}</b></div>`).join("")
+      +(rows.length>5?`<div class="small muted">+ ${rows.length-5} more</div>`:"");
+  }else if(c.total>0){
+    const rain=/rain|storm/i.test(live.snap.weather?.today||"");
+    body=`<p class="small">${ic("Watering Can")} Nothing needs water${rain?": it's raining.":"."}</p>`;
+  }else body=`<p class="small muted">No crops planted.</p>`;
+  return plaque("Water today",body+when);
+}
 function renderRails(){
   const L=$("railL"),R=$("railR");if(!L||!R)return;
   applySeasonDeco();
@@ -1040,6 +1058,7 @@ function renderRails(){
   const plant=CROPS.filter(c=>c.s.includes(season)&&c.seed!=null&&!cropLock(c,day)).map(c=>({c,...cropCalc(c,season,day)})).filter(x=>x.profit>0).sort((a,b)=>b.gpd-a.gpd).slice(0,4);
   const allFish=FISH.filter(f=>f.s.includes(season)&&!st.fish[f.n]&&unlocked(f)&&f.by!=="pot");
   R.innerHTML=plaque("Plant today",plant.length?plant.map(x=>`<div class="rail-row" data-search="${esc(cropName(x.c))}">${img(cropName(x.c))}<span class="rail-crop">${esc(cropName(x.c))}<small title="Days to grow${x.c.re?", then days between harvests":""}">${cropDays(x.c)}d grow${x.c.waterDays&&ui.riceWater?" · near water":""}${x.c.re?` · regrows ${x.c.re}d`:""}</small></span><div class="rail-money"><b title="Profit if planted today">${g(Math.round(x.profit))}</b><small title="Gold per day">${x.gpd.toFixed(1)}g/day</small></div></div>`).join(""):`<p class="small muted">Nothing worth planting now.</p>`,"crops")
+    +waterBox()
     +plaque("Biting now",allFish.length?`<div class="rail-fish">${allFish.map(f=>`<span data-search="${esc(f.n)}" title="${esc(f.n)}: ${esc(f.loc)}">${img(f.n)}</span>`).join("")}</div>`:`<p class="small muted">All caught this season!</p>`,"fish");
   coinify(R);
 }

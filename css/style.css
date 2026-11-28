@@ -1446,3 +1446,10 @@ header .today .datebox #dateBtn{height:100%}
 .skill-lv{margin-left:auto;font-size:18px}
 .col-tabs,.extras-bar{flex-wrap:wrap;margin:0 0 12px}
 .extra-card{display:flex;align-items:center;gap:10px;font:inherit;text-align:left;cursor:pointer}
+
+/* "Water today" side box */
+.water-total{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.water-row{display:flex;align-items:center;gap:6px;padding:2px 0;font-size:13px}
+.water-row span{flex:1}
+.water-row .ico{width:20px;height:20px}
+.water-when{margin-top:4px}
